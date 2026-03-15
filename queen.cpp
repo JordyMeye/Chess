@@ -1,51 +1,21 @@
 /*
- *  queen.cpp
- *  ChessProject
- *
- *
+ * queen.cpp
+ * ChessProject (Improved)
  */
 #include "queen.h"
 
-Queen::Queen(bool isWhite) : Piece(isWhite)
-{
-}
+Queen::Queen(bool isWhite) : Piece(isWhite) {}
+Queen::~Queen() {}
 
-Queen::~Queen()
-{
-}
-
-int Queen::value() const
-{
-    return 9;
-}
+int  Queen::value()     const { return 9; }
+char Queen::getSymbol() const { return 'Q'; }
 
 bool Queen::canMoveTo(Square& location) const
 {
-    bool validMove = false;
-    
-    // valid move if moving on a clear vertical
-    if(Board::getBoard()->isClearVertical(*(this->location()), location))
-    {
-        validMove = true;
-    }
-    
-    // valid move if moving on a clear horizontal
-    else if(Board::getBoard()->isClearHorizontal(*(this->location()), location))
-    {
-        validMove = true;
-    }
-    
-    // valid move if moving on a clear diagonal
-    else if(Board::getBoard()->isClearDiagonal(*(this->location()), location))
-    {
-        validMove = true;
-    }
-    
-    
-    return validMove;
-}
+    if (this->location() == &location) return false;
 
-void Queen::display() const
-{
-    cout << _color + "Q";
+    Board* b = Board::getBoard();
+    return b->isClearVertical(*this->location(), location) ||
+        b->isClearHorizontal(*this->location(), location) ||
+        b->isClearDiagonal(*this->location(), location);
 }

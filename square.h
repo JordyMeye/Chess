@@ -1,77 +1,40 @@
-/**
+/*
  * square.h
+ * ChessProject (Improved)
  *
- * This class represents a square on a game board.
- *
+ * Represents a single square on the chess board.
  */
-
 #ifndef SQUARE_H
 #define SQUARE_H
 
 class Piece;
 
-using namespace std;
-
-class Square 
+class Square
 {
- public:
-   
-    /**
-    * Creates a Square
-    *
-    * @params x, y the location of the square on the board
-    */
+public:
     Square(int x, int y);
     Square();
-
-    /**
-     * Default destructor
-     */
     ~Square();
-    
-    /**
-    * Set the piece that occupies the square
-    *
-    * @param piece the piece on the square
-    */
+
+    /** Set the piece occupying this square (NULL to clear). */
     void setOccupier(Piece* piece);
 
-    /**
-    * Get the X position of the square
-    *
-    * @return the position
-    */
+    /** Column index 0-7 (a-h). */
     int getX() const;
 
-    /**
-    * Get the Y position of the square
-    *
-    * @return the position
-    */
+    /** Row index 0-7 (1-8). */
     int getY() const;
 
-    /**
-    * Determine if the square is occupied by a piece
-    *
-    * @return if occupied
-    */
-    bool occupied() const;   
+    /** Returns true if a piece is on this square. */
+    bool occupied() const;
 
-    /**
-    * Get the Piece that is on the square
-    *
-    * @return the piece
-    */
+    /** Returns the piece on this square, or NULL. */
     Piece* occupiedBy() const;
 
-
- private:
-
-    // Private attributes
-    int _x;
-    int _y;
+private:
+    int    _x;
+    int    _y;
     Piece* _piece;
+};
 
-}; // Square
-
-#endif
+#endif // SQUARE_H

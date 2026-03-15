@@ -1,55 +1,45 @@
-/**
+/*
  * king.h
+ * ChessProject (Improved)
  *
- * This class represents a chess king piece.
- *
+ * Improvements vs original:
+ *  - Implements getSymbol() to fix the abstract-class compile error.
+ *  - Adds castling support (kingside and queenside).
+ *  - canMoveTo() still handles normal 1-square moves.
+ *  - moveTo() override handles the castling rook move atomically.
  */
-
 #ifndef KING_H
 #define KING_H
 
 #include <iostream>
 #include "restrictedPiece.h"
-
 using namespace std;
 
 class King : public RestrictedPiece
 {
- public:
-
-   /**
-    * Creates a King
-    *
-    * @param color the color of the piece
-    */
+public:
     King(bool isWhite);
-    
-    /**
-     * Default destructor
-     */
     ~King();
 
-    /**
-    * Get the point value of the piece
-    *
-    * @return the value
-    */
-    int value() const;
+    int  value()                          const;
+    char getSymbol()                      const;   // returns 'K'
+    bool canMoveTo(Square& location)      const;
 
     /**
-    * Determines if the piece can legally move to a given square
-    *
-    * @param square the square to move to
-    * @return if move is legal
-    */
-    bool canMoveTo(Square& location) const;
-    
-    /**
-     * Display the piece
-     * @param outStream the output stream
+     * Overrides Piece::moveTo to handle castling:
+     * if the king moves 2 squares horizontally and castling conditions
+     * are met, the rook is also moved atomically.
      */
-    void display() const;
+    bool moveTo(Player& byPlayer, Square& to);
 
-}; // King
+private:
+    /**
+     * Returns true if castling towards the given rook square is legal:
+     *   - neither king nor rook has moved
+     *   - squares between them are clear
+     *   - king does not start in, pass through, or land in check
+     */
+    bool canCastle(Player& byPlayer, int rookX) const;
+};
 
-#endif
+#endif // KING_H

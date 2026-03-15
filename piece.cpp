@@ -1,130 +1,72 @@
-/*
- *  piece.cpp
- *  ChessProject
+﻿/*
+ * piece.cpp
+ * ChessProject (Improved)
  */
+#include <iostream>
 #include <string>
 #include "piece.h"
 #include "player.h"
 
+using namespace std;
+
 Piece::Piece(bool isWhite) : _isWhite(isWhite), _square(NULL)
 {
-    if(isWhite)
-        _color = "W";
-    else
-        _color = "B";
+    _color = isWhite ? "W" : "B";
 }
 
-Piece::~Piece()
+Piece::~Piece() {}
+
+// ── Default display ───────────────────────────────────────────────────────────
+
+void Piece::display() const
 {
+    cout << _color << getSymbol();
 }
+
+// ── Core movement logic ───────────────────────────────────────────────────────
 
 bool Piece::moveTo(Player& byPlayer, Square& toSquare)
 {
-    bool validMove = false;
-    Piece* toCapture = NULL;
+    // 1. The piece must belong to the moving player.
+    if (_isWhite != byPlayer.isWhite()) return false;
+
+    // 2. Geometry check.
+    if (!canMoveTo(toSquare)) return false;
+
+    // 3. Capture check: target square occupied by same color → illegal.
+    Piece* toCapture = toSquare.occupiedBy();
+    if (toCapture && toCapture->isWhite() == _isWhite) return false;
+
+    // 4. Tentatively make the move.
     Square* fromSquare = _square;
-    
-    // check if this is being moved by its player
-    if(_isWhite == byPlayer.isWhite())
+
+    if (toCapture) toCapture->setLocation(NULL);    // temporarily off board
+    _square->setOccupier(NULL);
+    _square = &toSquare;
+    _square->setOccupier(this);
+
+    // 5. Verify the move does not leave our own king in check.
+    if (byPlayer.inCheck())
     {
-        // check if this is moving according to the correct geometry
-        if(canMoveTo(toSquare))
-        {
-            // check if toSquare is occupied by a piece that could be captured
-            if(toSquare.occupied())
-            {
-                toCapture = toSquare.occupiedBy();
-                
-                // move only valid if piece to capture is of different color
-                if(toCapture->isWhite() != byPlayer.isWhite())
-                {
-                    validMove = true;
-                }
-            }
-            // if there isn't a capture and we've made it this far, the move is valid
-            else 
-            {
-                validMove = true;
-            }
-
-            if(validMove)
-            {
-                // tentatively make the move:
-                // tentatively take opponent's piece off the board, if needed
-                if(toCapture)
-                {
-                    toCapture->setLocation(NULL);
-                } 
-                
-                // unset this piece's current square's occupant
-                _square->setOccupier(NULL);
-                
-                // set this piece's new location
-                _square = &toSquare;
-                
-                // set new square's occupant
-                _square->setOccupier(this);
-                
-                // check if the move leaves byPlayer's king in check
-                if(byPlayer.inCheck())
-                {
-                    // if in check, move is invalid
-                    validMove = false;
-                    
-                    // undo the move:
-                    // reset this piece's location
-                    _square = fromSquare;
-                    
-                    // update the square's occupant
-                    _square->setOccupier(this);
-                    
-                    // reset the other square's occupant with opponent's piece or NULL
-                    toSquare.setOccupier(toCapture);
-                    
-                    // if a piece was tentatively captured, put it back
-                    if(toCapture)
-                    {
-                        toCapture->setLocation(&toSquare);
-                    }
-                }
-                else 
-                {
-                    // if not in check, move is valid, so actually
-                    // capture the opponent's piece, if needed
-                    if(toCapture)
-                    {
-                        byPlayer.capture(toCapture);
-                    } 
-                }
-            }
-        }
+        // Undo the move.
+        _square = fromSquare;
+        _square->setOccupier(this);
+        toSquare.setOccupier(toCapture);
+        if (toCapture) toCapture->setLocation(&toSquare);
+        return false;
     }
-    
-    return validMove;
+
+    // 6. Move is legal – commit the capture.
+    if (toCapture)
+        byPlayer.capture(toCapture);
+
+    return true;
 }
 
-void Piece::setLocation(Square* location)
-{
-    _square = location;
-}
+// ── Location accessors ────────────────────────────────────────────────────────
 
-bool Piece::isWhite() const
-{
-    return _isWhite;
-}
-
-string Piece::color() const
-{
-    return _color;
-}
-
-bool Piece::isOnSquare() const
-{
-    return _square;
-}
-
-Square* Piece::location() const
-{
-    return _square;
-}
-
+void Piece::setLocation(Square* location) { _square = location; }
+bool    Piece::isWhite()    const { return _isWhite; }
+string  Piece::color()      const { return _color; }
+bool    Piece::isOnSquare() const { return _square != NULL; }
+Square* Piece::location()   const { return _square; }

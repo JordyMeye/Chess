@@ -1,35 +1,23 @@
 /*
- *  restrictedPiece.cpp
- *  ChessProject
+ * restrictedPiece.cpp
+ * ChessProject (Improved)
  */
 #include "player.h"
 #include "restrictedPiece.h"
 
-RestrictedPiece::RestrictedPiece(bool isWhite) : Piece(isWhite)
-{
-    _moved = false;
-}
-    
-RestrictedPiece::~RestrictedPiece()
-{
-}
+RestrictedPiece::RestrictedPiece(bool isWhite) : Piece(isWhite), _moved(false) {}
+RestrictedPiece::~RestrictedPiece() {}
 
 bool RestrictedPiece::moveTo(Player& byPlayer, Square& to)
 {
-    bool validMove = Piece::moveTo(byPlayer, to);
-    
-    // only change _moved if a valid move is made 
-    // and this piece hasn't already been moved
-    if(validMove && !_moved)
-    {
+    bool wasAlreadyMoved = _moved;
+    bool valid = Piece::moveTo(byPlayer, to);
+
+    if (valid && !wasAlreadyMoved)
         _moved = true;
-    }
-    
-    return validMove;
+
+    return valid;
 }
 
-bool RestrictedPiece::hasMoved() const
-{
-    return _moved;
-}
-
+bool RestrictedPiece::hasMoved() const { return _moved; }
+void RestrictedPiece::setMoved(bool moved) { _moved = moved; }

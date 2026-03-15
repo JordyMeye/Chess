@@ -1,77 +1,53 @@
-/**
+/*
  * pawn.h
+ * ChessProject (Improved)
  *
- * This class represents a chess pawn piece.
- *
+ * Improvements vs original:
+ *  - Implements getSymbol() – fixes the abstract-class compile error.
+ *  - En passant capture supported.
+ *  - Pawn promotion lets the player choose piece (Q / R / B / N).
+ *  - Promotion delegate properly added to the player's piece set.
  */
-
 #ifndef PAWN_H
 #define PAWN_H
 
 #include <iostream>
-#include "square.h"
 #include "restrictedPiece.h"
-
 using namespace std;
 
 class Pawn : public RestrictedPiece
 {
- public:
-    
-    /**
-    * Creates a Pawn
-    *
-    * @param color the color of the piece
-    */
+public:
     Pawn(bool isWhite);
-    
-    /**
-     * Default destructor
-     */
     ~Pawn();
 
-    /**
-    * Set which square the piece is located on
-    *
-    * @param location the square
-    */
     void setLocation(Square* location);
 
-    /**
-    * Get the point value of the piece
-    *
-    * @return the value
-    */
-    int value() const;
-    
-    /**
-     * Move the piece to another square.
-     *
-     * @return successful move
-     */
-    bool moveTo(Player& byPlayer, Square& to);
-
-    /**
-    * Determines if the piece can legally move to a given square
-    * based on the geometry of the move
-    *
-    * @param square the square to move to
-    * @return if move is legal
-    */
+    int  value()                     const;
+    char getSymbol()                 const;   // returns 'P'
     bool canMoveTo(Square& location) const;
 
     /**
-    * Display the piece
-    * @param outStream the output stream
-    */
+     * Overrides moveTo to handle:
+     *  - en passant capture
+     *  - pawn promotion with player choice
+     */
+    bool moveTo(Player& byPlayer, Square& to);
+
     void display() const;
-   
-   
- private:
 
-    // Private attributes
-    Piece* _delegate;
+    /**
+     * Records the square the pawn just double-stepped to (used for
+     * en passant detection by the opponent on the very next move).
+     * NULL if the pawn did not just double-step.
+     */
+    static Pawn* enPassantTarget;   // the pawn that can be captured en passant
 
-}; // Pawn
+private:
+    /** Ask the player which piece to promote to; returns the new piece. */
+    Piece* promote(Player& byPlayer);
 
-#endif
+    Piece* _delegate;   // non-NULL after promotion
+};
+
+#endif // PAWN_H

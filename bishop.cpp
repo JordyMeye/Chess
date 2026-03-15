@@ -1,38 +1,19 @@
 /*
- *  bishop.cpp
- *  ChessProject
- *
- *
+ * bishop.cpp
+ * ChessProject (Improved)
  */
 #include "bishop.h"
 
-Bishop::Bishop(bool isWhite) : Piece(isWhite)
-{
-}
+Bishop::Bishop(bool isWhite) : Piece(isWhite) {}
+Bishop::~Bishop() {}
 
-Bishop::~Bishop()
-{
-}
-
-int Bishop::value() const
-{
-    return 3;
-}
+int  Bishop::value()     const { return 3; }
+char Bishop::getSymbol() const { return 'B'; }
 
 bool Bishop::canMoveTo(Square& location) const
 {
-    bool validMove = false;
-    
-    // valid move if moving on a clear diagonal
-    if(Board::getBoard()->isClearDiagonal(*(this->location()), location))
-    {
-        validMove = true;
-    }
-    
-    return validMove;
-}
+    // Same square is not a valid move
+    if (this->location() == &location) return false;
 
-void Bishop::display() const
-{
-    cout << _color + "B";
+    return Board::getBoard()->isClearDiagonal(*this->location(), location);
 }

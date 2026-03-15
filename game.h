@@ -1,10 +1,12 @@
-/**
+/*
  * game.h
+ * ChessProject (Improved)
  *
- * This class represents a game of chess.
- *
+ * Improvements vs original:
+ *  - Added isCheckmate() and isStalemate() for proper game-over detection.
+ *  - Fixed destructor (no longer calls delete on static Player pointers).
+ *  - Added reset() to clean up state for a potential new game.
  */
-
 #ifndef GAME_H
 #define GAME_H
 
@@ -13,53 +15,45 @@
 #include "board.h"
 #include "piece.h"
 #include "player.h"
-
 using namespace std;
 
-class Game 
+class Game
 {
- public:
-
-    /**
-     * Destructor
-     */
+public:
     ~Game();
 
-    /**
-     * Set up a new game of chess
-     *
-     */
+    /** Initialise a fresh game: place all pieces, create both players. */
     static void initialize();
 
-    /**
-    * Get the player whose turn is next
-    *
-    * @return the player
-    */
+    /** Advance the turn and return the player who should move next. */
     static Player* getNextPlayer();
 
-    /**
-    * Get the player who is the opponent of the given player
-    *
-    * @param player the player
-    * @return the opponent
-    */
+    /** Return the opponent of the given player. */
     static Player* opponentOf(Player& player);
 
- private:
-    
     /**
-     * Create a Game 
+     * True if the given player is in check AND has no legal move.
+     * The game is over; the opponent wins.
      */
+    static bool isCheckmate(Player& player);
+
+    /**
+     * True if the given player is NOT in check but has no legal move.
+     * The game ends in a draw.
+     */
+    static bool isStalemate(Player& player);
+
+    /** Free all dynamic memory and reset static state. */
+    static void reset();
+
+private:
     Game();
 
-    // Private attributes
-    static Player* player1;
-    static Player* player2;
-    static Player* nextPlayer;
-    static set<Piece*> whitePieces;
-    static set<Piece*> blackPieces;
+    static Player*      player1;
+    static Player*      player2;
+    static Player*      nextPlayer;
+    static set<Piece*>  whitePieces;
+    static set<Piece*>  blackPieces;
+};
 
-}; // Game
-
-#endif
+#endif // GAME_H

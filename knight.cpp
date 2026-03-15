@@ -1,49 +1,22 @@
 /*
- *  knight.cpp
- *  ChessProject
+ * knight.cpp
+ * ChessProject (Improved)
  */
 #include "knight.h"
 
-Knight::Knight(bool isWhite) : Piece(isWhite)
-{
-}
+Knight::Knight(bool isWhite) : Piece(isWhite) {}
+Knight::~Knight() {}
 
-Knight::~Knight()
-{
-}
-
-int Knight::value() const
-{
-    return 3;
-}
+int  Knight::value()     const { return 3; }
+char Knight::getSymbol() const { return 'N'; }
 
 bool Knight::canMoveTo(Square& location) const
 {
-    bool validMove = false;
-    int translationX = location.getX() - this->location()->getX();
-    int translationY = location.getY() - this->location()->getY();
-    
-    // valid move if moving 1 square forward/backwards
-    // and 2 squares sideways
-    if(abs(translationY) == 1 && abs(translationX) == 2)
-    {
-        validMove = true;
-    }
-    
-    // valid move if moving 1 square sideways and 2 squares
-    // forward/backwards
-    else if(abs(translationX) == 1 && abs(translationY) == 2)
-    {
-        validMove = true;
-    }
-    
-    return validMove;
+    if (this->location() == &location) return false;
+
+    int dx = abs(location.getX() - this->location()->getX());
+    int dy = abs(location.getY() - this->location()->getY());
+
+    // L-shape: (1,2) or (2,1)
+    return (dx == 1 && dy == 2) || (dx == 2 && dy == 1);
 }
-
-void Knight::display() const
-{
-    cout << _color + "N";
-}
-
-
-

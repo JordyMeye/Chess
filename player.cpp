@@ -1,142 +1,211 @@
-/*
- *  player.cpp
- *  ChessProject
+﻿/*
+ * player.cpp
+ * ChessProject (Improved)
  *
+ * Key fixes vs original:
+ *  - makeMove() input loop now properly clears cin on bad input (fixes
+ *    the commented-out getline that left the stream in a bad state).
+ *  - hasAnyLegalMove() added for checkmate/stalemate detection.
+ *  - addPiece() added so promoted pieces are registered correctly.
+ *  - printScore() shows captured material and total score.
  */
 #include <iostream>
+#include <limits>
 #include "player.h"
 #include "board.h"
 #include "game.h"
+
+using namespace std;
 
 #define X_MIN 'a'
 #define X_MAX 'h'
 #define Y_MIN '1'
 #define Y_MAX '8'
 
-Player::Player(string name, bool isWhite, King& myKing, set<Piece*>& myPieces) :
-_name(name), _isWhite(isWhite), _myPieces(myPieces), _myKing(myKing)
+// ── Construction / destruction ────────────────────────────────────────────────
+
+Player::Player(string name, bool isWhite, King& myKing, set<Piece*>& myPieces)
+    : _name(name), _isWhite(isWhite), _myPieces(myPieces), _myKing(myKing)
 {
 }
 
-Player::~Player()
-{
-}
+Player::~Player() {}
+
+// ── Input and move execution ──────────────────────────────────────────────────
 
 bool Player::makeMove()
 {
-    string badInput; // string for throwing away invalid input
-    string fromSquare =  "  ";
-    string toSquare = "  ";
-    int fromX;
-    int fromY;
-    int toX;
-    int toY;
-    
-    // check/announce if player is in check
-    if(inCheck())
+    // Announce check if applicable
+    if (inCheck())
+        cout << _name << " is in check!\n";
+
+    auto validChar = [](char c, char lo, char hi) {
+        return tolower(c) >= lo && tolower(c) <= hi;
+        };
+
+    auto readMove = [&](string& from, string& to) {
+        cout << _name << " enter move (e.g. a2 a4), or 'score': ";
+        cin >> from;
+
+        if (from == "score") {
+            printScore();
+            Game::opponentOf(*this)->printScore();
+            cin >> from;
+        }
+
+        cin >> to;
+        };
+
+    string fromStr, toStr;
+    readMove(fromStr, toStr);
+
+    // Validate algebraic notation and that the source square is occupied
+    auto isValidSquare = [&](const string& s) {
+        return s.length() == 2 &&
+            validChar(s[0], X_MIN, X_MAX) &&
+            validChar(s[1], Y_MIN, Y_MAX);
+        };
+
+    while (!isValidSquare(fromStr) || !isValidSquare(toStr) ||
+        !Board::getBoard()->squareAt(tolower(fromStr[0]) - X_MIN,
+            tolower(fromStr[1]) - Y_MIN)->occupied())
     {
-        cout << _name << " is in check!" << endl;
+        // Clear any bad state in cin
+        if (cin.fail())
+        {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        }
+        cerr << "Invalid input. Use format 'a2 a4' (file + rank).\n";
+        readMove(fromStr, toStr);
     }
-    
-    // get move from player input
-    cout << _name << " player enter move (e.g. a2 a4): ";
-    cin >> fromSquare >> toSquare;
-    
-    // move must be in algebraic notation 
-    // (start and end squares denoted by 2 characters, a1-h8,
-    // and separated from each other by whitespace)
-    // move cannot start from an empty square
-    while(fromSquare.length() != 2 ||
-          toSquare.length() != 2 ||
-          tolower(fromSquare.at(0)) < X_MIN ||
-          tolower(fromSquare.at(0)) > X_MAX ||
-          tolower(toSquare.at(0)) < X_MIN ||
-          tolower(toSquare.at(0)) > X_MAX ||
-          tolower(fromSquare.at(1)) < Y_MIN ||
-          tolower(fromSquare.at(1)) > Y_MAX ||
-          tolower(toSquare.at(1)) < Y_MIN ||
-          tolower(toSquare.at(1)) > Y_MAX ||
-          !(Board::getBoard()->squareAt(tolower(fromSquare.at(0)) - X_MIN, 
-                                      tolower(fromSquare.at(1)) - Y_MIN)->occupied())
-          )
-    {
-        cerr << "Invalid move. Try again." << endl;
-        cin.clear();
-        //getline(cin, badInput); // take bad input off the stream and ignore it
-        cout << _name << " player enter move (e.g. a2 a4): ";
-        cin >> fromSquare >> toSquare;
-    }
-    
-    // translate input (algebraic notation) into board coordinates
-    fromX = tolower(fromSquare.at(0)) - X_MIN;
-    fromY = tolower(fromSquare.at(1)) - Y_MIN;
-    toX = tolower(toSquare.at(0)) - X_MIN;
-    toY = tolower(toSquare.at(1)) - Y_MIN;
-    
-    // move the piece on fromSquare to toSquare
-    return Board::getBoard()->squareAt(fromX, fromY)->occupiedBy()->moveTo(*this, 
-                                                                  *(Board::getBoard()->squareAt(toX, toY)));
+
+    int fromX = tolower(fromStr[0]) - X_MIN;
+    int fromY = tolower(fromStr[1]) - Y_MIN;
+    int toX = tolower(toStr[0]) - X_MIN;
+    int toY = tolower(toStr[1]) - Y_MIN;
+
+    return Board::getBoard()
+        ->squareAt(fromX, fromY)
+        ->occupiedBy()
+        ->moveTo(*this, *Board::getBoard()->squareAt(toX, toY));
 }
+
+// ── Check detection ───────────────────────────────────────────────────────────
 
 bool Player::inCheck()
 {
-    bool check = false;
-    
-    // for each piece in the opponent's set of pieces
-    for (set<Piece*>::iterator itr = Game::opponentOf(*this)->myPieces()->begin(); 
-         itr != Game::opponentOf(*this)->myPieces()->end(); ++itr)
+    Player* opp = Game::opponentOf(*this);
+
+    for (set<Piece*>::iterator it = opp->myPieces()->begin();
+        it != opp->myPieces()->end(); ++it)
     {
-        // if a piece that is still located on the board
-        // can move to my king's square
-        if (((Piece*)*itr)->location() && 
-            ((Piece*)*itr)->canMoveTo(*(myKing()->location())))
+        Piece* p = *it;
+        if (p->isOnSquare() && p->canMoveTo(*_myKing.location()))
+            return true;
+    }
+    return false;
+}
+
+// ── Legal move scan (checkmate / stalemate detection) ─────────────────────────
+
+bool Player::hasAnyLegalMove()
+{
+    Board* b = Board::getBoard();
+
+    for (set<Piece*>::iterator it = _myPieces.begin();
+        it != _myPieces.end(); ++it)
+    {
+        Piece* piece = *it;
+        if (!piece->isOnSquare()) continue;
+
+        // Try every square on the board
+        for (int x = 0; x < 8; x++)
         {
-            // I am in check
-            check = true;
+            for (int y = 0; y < 8; y++)
+            {
+                Square* dest = b->squareAt(x, y);
+                if (dest == piece->location()) continue;
+
+                // Quick geometry filter before the full moveTo simulation
+                if (!piece->canMoveTo(*dest)) continue;
+
+                // Don't capture own pieces
+                if (dest->occupied() && dest->occupiedBy()->isWhite() == _isWhite)
+                    continue;
+
+                // Simulate the move to see if it leaves the king in check
+                Piece* captured = dest->occupiedBy();
+                Square* origSq = piece->location();
+
+                if (captured) captured->setLocation(NULL);
+                origSq->setOccupier(NULL);
+                piece->setLocation(dest);
+                dest->setOccupier(piece);
+
+                bool leavesInCheck = inCheck();
+
+                // Undo
+                dest->setOccupier(captured);
+                piece->setLocation(origSq);
+                origSq->setOccupier(piece);
+                if (captured) captured->setLocation(dest);
+
+                if (!leavesInCheck) return true;
+            }
         }
     }
-    
-    return check;
+    return false;
 }
+
+// ── Piece management ──────────────────────────────────────────────────────────
 
 void Player::capture(Piece* aPiece)
 {
-    // unset the piece's location on the board
     aPiece->setLocation(NULL);
-    
-    // put the piece into this player's set of captured pieces
     _capturedPieces.insert(aPiece);
 }
 
-string Player::getName() const
+void Player::addPiece(Piece* aPiece)
 {
-    return _name;
+    _myPieces.insert(aPiece);
 }
 
-bool Player::isWhite() const
+// ── Score display ─────────────────────────────────────────────────────────────
+
+void Player::printScore() const
 {
-    return _isWhite;
+    cout << "\n--- " << _name << " | Score: " << score() << " ---\n";
+    if (_capturedPieces.empty())
+    {
+        cout << "  No captures yet.\n";
+    }
+    else
+    {
+        cout << "  Captured: ";
+        for (set<Piece*>::iterator it = _capturedPieces.begin();
+            it != _capturedPieces.end(); ++it)
+        {
+            (*it)->display();
+            cout << " ";
+        }
+        cout << "\n";
+    }
 }
+
+// ── Getters ───────────────────────────────────────────────────────────────────
+
+string Player::getName()  const { return _name; }
+bool   Player::isWhite()  const { return _isWhite; }
 
 int Player::score() const
 {
-    int score = 0;
-    
-    // add up the points of all captured pieces
-    for (set<Piece*>::iterator itr = _capturedPieces.begin(); itr != _capturedPieces.end(); ++itr)
-    {
-        score += ((Piece*)*itr)->value();
-    }
-    
-    return score;
+    int total = 0;
+    for (set<Piece*>::iterator it = _capturedPieces.begin();
+        it != _capturedPieces.end(); ++it)
+        total += (*it)->value();
+    return total;
 }
 
-set<Piece*>* Player::myPieces() const
-{
-    return &_myPieces;
-}
-
-King* Player::myKing() const
-{
-    return &_myKing;
-}
+set<Piece*>* Player::myPieces() const { return &_myPieces; }
+King* Player::myKing()   const { return &_myKing; }

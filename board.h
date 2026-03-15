@@ -1,10 +1,9 @@
-/**
+/*
  * board.h
+ * ChessProject (Improved)
  *
- * This class represents a game board.
- *
+ * Singleton 8×8 board. Provides path-clearance queries and display.
  */
-
 #ifndef BOARD_H
 #define BOARD_H
 
@@ -13,86 +12,44 @@
 
 using namespace std;
 
-class Board 
+class Board
 {
- public:
-
-    /**
-     * Default destructor
-     */
+public:
     ~Board();
 
-    /**
-    * Get the board
-    *
-    * @return the board
-    */
+    /** Returns (or creates) the singleton Board instance. */
     static Board* getBoard();
 
     /**
-    * Get a specific square on the board
-    *
-    * @params x, y the location of the square on the board
-    * @return the square
-    */
+     * Returns the square at (x, y).
+     * Precondition: 0 <= x,y < 8. Bounds-checked with assert in debug builds.
+     */
     Square* squareAt(int x, int y) const;
 
-    /**
-    * Determine if the path between two squares is a clear vertical
-    *
-    * @param from the starting square
-    * @param to the ending square
-    * @return if the path is a clear vertical
-    */
+    /** True if (x,y) is within the 8×8 grid. */
+    static bool inBounds(int x, int y);
+
+    /** True iff every square strictly between from and to on the same file is empty. */
     bool isClearVertical(Square& from, Square& to) const;
 
-    /**
-    * Determine if the path between two squares is a clear horizontal
-    *
-    * @param from the starting square
-    * @param to the ending square
-    * @return if the path is a clear horizontal
-    */
+    /** True iff every square strictly between from and to on the same rank is empty. */
     bool isClearHorizontal(Square& from, Square& to) const;
 
-    /**
-    * Determine if the path between two squares is a clear diagonal
-    *
-    * @param from the starting square
-    * @param to the ending square
-    * @return if the path is a clear diagonal
-    */
+    /** True iff the move is diagonal AND every square strictly between from and to is empty. */
     bool isClearDiagonal(Square& from, Square& to) const;
-    
-    /**
-     * Determine if the square is on an ending row of the board
-     *
-     * @param square the square to check
-     * @return if the square is on an end row
-     */
+
+    /** True if the square is on rank 1 or rank 8 (promotion row). */
     bool isEndRow(Square& location) const;
 
-    /**
-    * Display the board
-    *
-    * @param outStream the output stream
-    */
+    /** Print the board to outStream with algebraic co-ordinates. */
     void display(ostream& outStream) const;
 
-
- private:
-    
-    /**
-     * Creates an 8x8 Board
-     *
-     */
+private:
     Board();
 
-    // Private attributes
     static Board* _theBoard;
-    static const int _DIMENSION = 8;
+    static const int   _DIMENSION = 8;
     Square* _squares[_DIMENSION][_DIMENSION];
+};
 
-}; // Board
-
-#endif
+#endif // BOARD_H

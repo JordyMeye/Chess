@@ -1,43 +1,20 @@
 /*
- *  rook.cpp
- *  ChessProject
- *
+ * rook.cpp
+ * ChessProject (Improved)
  */
 #include "rook.h"
 
-Rook::Rook(bool isWhite) : RestrictedPiece(isWhite)
-{
-}
+Rook::Rook(bool isWhite) : RestrictedPiece(isWhite) {}
+Rook::~Rook() {}
 
-Rook::~Rook()
-{
-}
-
-int Rook::value() const
-{
-    return 5;
-}
+int  Rook::value()     const { return 5; }
+char Rook::getSymbol() const { return 'R'; }
 
 bool Rook::canMoveTo(Square& location) const
 {
-    bool validMove = false;
-    
-    // valid move if moving on a clear vertical
-    if(Board::getBoard()->isClearVertical(*(this->location()), location))
-    {
-        validMove = true;
-    }
-    
-    // valid move if moving on a clear horizontal
-    else if(Board::getBoard()->isClearHorizontal(*(this->location()), location))
-    {
-        validMove = true;
-    }
-    
-    return validMove;
-}
+    if (this->location() == &location) return false;
 
-void Rook::display() const
-{
-    cout << _color + "R";
+    Board* b = Board::getBoard();
+    return b->isClearVertical(*this->location(), location) ||
+        b->isClearHorizontal(*this->location(), location);
 }

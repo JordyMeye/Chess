@@ -1,11 +1,10 @@
-/**
+/*
  * restrictedPiece.h
+ * ChessProject (Improved)
  *
- * This class represents a chess piece that knows if it has 
- * previously been moved.
- *
+ * A Piece that additionally tracks whether it has ever moved.
+ * Used by Pawn, King and Rook (castling / two-square pawn advance).
  */
-
 #ifndef RESTRICTED_H
 #define RESTRICTED_H
 
@@ -13,43 +12,29 @@
 
 class Player;
 
-using namespace std;
-
 class RestrictedPiece : public Piece
 {
- public:
-    
-    /**
-    * Creates a RestrictedPiece
-    *
-    * @param color the color of the piece
-    */
+public:
     RestrictedPiece(bool isWhite);
-    
-    /**
-     * Default destructor
-     */
     virtual ~RestrictedPiece();
 
     /**
-    * Move the piece to another square.
-    *
-    * @return successful move
-    */
+     * Delegates to Piece::moveTo(), then sets _moved = true on the first
+     * successful move.
+     */
     virtual bool moveTo(Player& byPlayer, Square& to);
 
-    /**
-    * Get if the piece has been moved previously
-    *
-    * @return if moved
-    */
+    /** True if the piece has been moved at least once. */
     bool hasMoved() const;
 
- private:
-   
-    // private attributes
+    /**
+     * Allows the game to forcibly reset the moved flag (used when undoing
+     * a move during check-detection simulation).
+     */
+    void setMoved(bool moved);
+
+private:
     bool _moved;
+};
 
-}; // RestrictedPiece
-
-#endif
+#endif // RESTRICTED_H
